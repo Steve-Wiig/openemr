@@ -185,7 +185,7 @@ class OEIdTokenResponse extends BearerTokenResponse
 
     protected function getBuilder(AccessTokenEntityInterface $accessToken, UserEntityInterface $userEntity): Builder
     {
-        $builder = TokenBuilder::new(new JoseEncoder(), ChainedFormatter::withUnixTimestampDates());
+        $builder = new TokenBuilder(new JoseEncoder(), ChainedFormatter::withUnixTimestampDates());
 
         // lcobucci/jwt 5 types these claims as non-empty strings; refuse to sign a token without them.
         $audience = $accessToken->getClient()->getIdentifier();
