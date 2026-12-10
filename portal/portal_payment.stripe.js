@@ -1,4 +1,5 @@
 const stripe = Stripe(publicKey);
+stripe.registerAppInfo({name: 'OpenEMR', version: stripeAppVersion, url: 'https://www.open-emr.org'});
 const elements = stripe.elements();// Custom styling can be passed to options when creating an Element.
 const style = {
     base: {
