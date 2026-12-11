@@ -3,11 +3,14 @@
 namespace OpenEMR\RestControllers\FHIR\Operations;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationDefinition;
 use OpenEMR\FHIR\R4\FHIRElement\FHIROperationKind;
 use OpenEMR\FHIR\R4\FHIRElement\FHIROperationParameterUse;
+use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\FHIR\R4\FHIRResource\FHIROperationDefinition\FHIROperationDefinitionParameter;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\FhirResourcesService;
@@ -49,7 +52,19 @@ class FhirOperationDefinitionRestController
             $this->getBulkDataStatusDefinition()
         ];
 
-        $bundleSearchResult = $this->fhirService->createBundle('OperationDefinition', $resources, false);
+        $serverParams = CurrentRequest::has() ? CurrentRequest::get()->getServerParams() : [];
+        $redirectUrl = $serverParams['REDIRECT_URL'] ?? '';
+        $baseUrl = OEGlobalsBag::getInstance()->getString('site_addr_oath') . (is_string($redirectUrl) ? $redirectUrl : '');
+        $bundleEntries = [];
+        foreach ($resources as $resource) {
+            // These definitions carry no id; the read route keys on the operation name.
+            $bundleEntries[] = new FHIRBundleEntry([
+                'fullUrl' => $baseUrl . '/' . (string) $resource->getName(),
+                'resource' => $resource
+            ]);
+        }
+
+        $bundleSearchResult = $this->fhirService->createBundle('OperationDefinition', $bundleEntries, false);
         $response = $this->createResponseForCode(StatusCode::OK);
         $response->getBody()->write(json_encode($bundleSearchResult, JSON_THROW_ON_ERROR));
         return $response;
